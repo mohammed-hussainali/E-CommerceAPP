@@ -19,6 +19,8 @@ public class CategoriesController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var categories = await _categoryService.GetAllAsync();
+        if(categories is null || !categories.Any())
+            return NotFound();
         return Ok(categories);
     }
 

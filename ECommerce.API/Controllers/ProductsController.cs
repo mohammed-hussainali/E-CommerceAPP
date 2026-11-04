@@ -42,7 +42,7 @@ public class ProductsController : ControllerBase
         if (!result.Success)
             return BadRequest(result);
 
-        return CreatedAtAction(nameof(GetById), new { id = dto. }, result.Data);
+        return Ok(result);
     }
 
     [HttpPut("{id:guid}")]
