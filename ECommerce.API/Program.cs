@@ -9,7 +9,7 @@ builder.Services.AddControllers();
 //builder.Services.AddOpenApi();
 
 
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 builder.Services.AddProblemDetails(options =>{
 
     options.CustomizeProblemDetails = (context) =>
@@ -19,7 +19,8 @@ builder.Services.AddProblemDetails(options =>{
     };
 
 });
-    
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 
 // Register Clean Architecture layers
 builder.Services.AddApplicationServices();
@@ -33,9 +34,11 @@ if (app.Environment.IsDevelopment())
     //app.MapOpenApi();
 }
 app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
