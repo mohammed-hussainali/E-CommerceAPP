@@ -10,7 +10,16 @@ builder.Services.AddControllers();
 
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>{
+
+    options.CustomizeProblemDetails = (context) =>
+    {
+        context.ProblemDetails.Instance = $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
+        context.ProblemDetails.Extensions.Add("requestID", context.HttpContext.TraceIdentifier);
+    };
+
+});
+    
 
 // Register Clean Architecture layers
 builder.Services.AddApplicationServices();
