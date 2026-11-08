@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ECommerce.Domain.Interfaces;
 using ECommerce.Infrastructure.Data.Contexts;
 using ECommerce.Infrastructure.Repositories;
+using EntityFramework.Exceptions.SqlServer;
 
 namespace ECommerce.Infrastructure;
 
@@ -20,12 +21,14 @@ public static class DependencyInjection
             {
                 sqlOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
                 sqlOptions.EnableRetryOnFailure();
-            }),
+            }).UseExceptionProcessor(),
             ServiceLifetime.Scoped
         );
 
         services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));
 
         return services;
+
+        
     }
 }

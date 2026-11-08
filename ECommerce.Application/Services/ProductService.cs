@@ -13,16 +13,27 @@ namespace ECommerce.Application.Services;
 public class ProductService : IProductService
 {
     private readonly IGeneralRepo<Product> _productRepo;
+    private readonly IGeneralRepo<Category> _categoryRepo;
     private readonly IMapper _mapper;
 
-    public ProductService(IGeneralRepo<Product> productRepo, IMapper mapper)
+    public ProductService(IGeneralRepo<Product> productRepo, IGeneralRepo<Category> categoryRepo, IMapper mapper)
     {
         _productRepo = productRepo;
+        _categoryRepo = categoryRepo;
         _mapper = mapper;
     }
 
     public async Task<ResponsDTO> AddAsync(ProductDTO entity)
     {
+        var categoryExists = await _categoryRepo.GetByIdAsync(entity.CategoryId);
+       
+        if (categoryExists is null)
+            return new ResponsDTO(false, "Category does not exist");
+
+
+        //if (entity.CategoryId == Guid.Empty)
+        //    return new ResponsDTO(false, "CategoryId is required");
+
         var product = _mapper.Map<Product>(entity);
         product.Id = Guid.NewGuid();
         var result = await _productRepo.AddAsync(product);

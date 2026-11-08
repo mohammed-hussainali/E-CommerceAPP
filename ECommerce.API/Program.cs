@@ -1,3 +1,4 @@
+using ECommerce.API.DI;
 using ECommerce.API.Middleware;
 using ECommerce.Application;
 using ECommerce.Infrastructure;
@@ -6,32 +7,36 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
-//builder.Services.AddOpenApi();
 
 
 
-builder.Services.AddProblemDetails(options =>{
+builder.Services.AddApiServices(builder.Configuration);
 
-    options.CustomizeProblemDetails = (context) =>
-    {
-        context.ProblemDetails.Instance = $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
-        context.ProblemDetails.Extensions.Add("requestID", context.HttpContext.TraceIdentifier);
-    };
+//builder.Services.AddProblemDetails(options =>{
 
-});
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+//options.CustomizeProblemDetails = (context) =>
+//{
+//    context.ProblemDetails.Instance = $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
+//    context.ProblemDetails.Extensions.Add("requestID", context.HttpContext.TraceIdentifier);
+//};
+
+//});
+//builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 
-// Register Clean Architecture layers
-builder.Services.AddApplicationServices();
-builder.Services.AddInfrastructureServices(builder.Configuration);
+//// Register Clean Architecture layers
+//builder.Services.AddApplicationServices();
+//builder.Services.AddInfrastructureServices(builder.Configuration);
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    //app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
+
+
 }
 app.UseExceptionHandler();
 app.UseStatusCodePages();
