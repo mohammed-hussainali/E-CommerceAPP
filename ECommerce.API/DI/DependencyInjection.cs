@@ -26,6 +26,16 @@ namespace ECommerce.API.DI
             services.AddInfrastructureServices(configuration);
             services.AddApplicationServices();
 
+           services.AddCors(options =>
+            {
+                options.AddPolicy("AllowAll", policy =>
+                {
+                    policy.AllowAnyOrigin()
+                          .AllowAnyMethod()
+                          .AllowAnyHeader();
+                });
+            });
+
             return services;
         }
     }

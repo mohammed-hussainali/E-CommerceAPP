@@ -1,16 +1,13 @@
 ﻿using ECommerce.Application.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;        
+using Microsoft.Data.SqlClient;        
+using Microsoft.EntityFrameworkCore;   
 
 namespace ECommerce.API.Middleware
 {
     public class GlobalExceptionHandler(IProblemDetailsService problemDetails,ILogger<GlobalExceptionHandler> _logger) : IExceptionHandler
     {
-        
-
-       
 
         public async ValueTask<bool> TryHandleAsync( HttpContext context,Exception exception,CancellationToken cancellationToken)
         {
