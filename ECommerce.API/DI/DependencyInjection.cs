@@ -2,12 +2,15 @@
 using ECommerce.Application;
 using ECommerce.Infrastructure;
 
+
 namespace ECommerce.API.DI
 {
     public static class DependencyInjection
     {
+        
         public static IServiceCollection AddApiServices(this IServiceCollection services,IConfiguration configuration)
         {
+            services.AddControllers();
 
             services.AddProblemDetails(options => {
 
