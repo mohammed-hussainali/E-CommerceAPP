@@ -26,6 +26,7 @@ public static class DependencyInjection
         );
 
         services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));
+        services.AddScoped(typeof(IAppLogger<>), typeof(LoggerServices<>));
 
         return services;
 
