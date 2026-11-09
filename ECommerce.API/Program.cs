@@ -1,16 +1,31 @@
 using ECommerce.API.DI;
-using ECommerce.API.Middleware;
-using ECommerce.Application;
-using ECommerce.Infrastructure;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllers();
-
-
+builder.AddSerilogLogging();
 
 builder.Services.AddApiServices(builder.Configuration);
+
+try
+{
+    var app = builder.Build();
+    app.AddAppMeddleWare();
+
+}
+catch (Exception ex)
+{
+    Log.Logger.Error(ex, "Application has been stopped ...");
+}
+finally
+{
+    Log.CloseAndFlush();
+}
+
+
+
+
+
 
 //builder.Services.AddProblemDetails(options =>{
 
@@ -27,25 +42,3 @@ builder.Services.AddApiServices(builder.Configuration);
 //// Register Clean Architecture layers
 //builder.Services.AddApplicationServices();
 //builder.Services.AddInfrastructureServices(builder.Configuration);
-
-var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-
-
-}
-app.UseExceptionHandler();
-app.UseStatusCodePages();
-app.UseCors("AllowAll");
-app.UseHttpsRedirection();
-
-app.UseAuthentication();
-app.UseAuthorization();
-
-app.MapControllers();
-
-app.Run();
