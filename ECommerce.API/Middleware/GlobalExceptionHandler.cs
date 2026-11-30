@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ECommerce.API.Middleware
 {
-    public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService, IAppLogger<GlobalExceptionHandler> _logger) : IExceptionHandler
+    public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService, ILogger<GlobalExceptionHandler> _logger) : IExceptionHandler
     {
 
         public async ValueTask<bool> TryHandleAsync( HttpContext context,Exception exception,CancellationToken cancellationToken)
@@ -40,9 +40,9 @@ namespace ECommerce.API.Middleware
 
 
             if (statusCode >= 500)
-                _logger.LoginError(exception, "Unexpected error");
+                _logger.LogError(exception, "Unexpected error");
             else
-                _logger.LoginWarning("Request failed");
+                _logger.LogWarning("Request failed");
 
             context.Response.StatusCode = statusCode;
 

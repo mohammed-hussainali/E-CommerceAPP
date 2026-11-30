@@ -15,9 +15,10 @@ namespace ECommerce.API.DI
 
 
             }
+            app.UseCors("AllowAll");
             app.UseExceptionHandler();
             app.UseStatusCodePages();
-            app.UseCors("AllowAll");
+
             app.UseHttpsRedirection();
 
             app.UseAuthentication();
