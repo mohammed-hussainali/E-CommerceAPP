@@ -6,20 +6,20 @@ namespace ECommerce.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ProductsController : ControllerBase
+public class ProductsController(IProductService _productService) : ControllerBase
 {
-    private readonly IProductService _productService;
+    // private readonly IProductService _productService;
 
-    public ProductsController(IProductService productService)
-    {
-        _productService = productService;
-    }
+    // public ProductsController(IProductService productService)
+    // {
+    //     _productService = productService;
+    // }
 
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
         var products = await _productService.GetAllAsync();
-        if(products is null || !products.Any())
+        if (products is null || !products.Any())
             return NotFound();
 
         return Ok(products);
@@ -29,7 +29,7 @@ public class ProductsController : ControllerBase
     public async Task<IActionResult> GetById(Guid id)
     {
         var product = await _productService.GetByIdAsync(id);
-        if(product is null)
+        if (product is null)
             return NotFound();
 
         return Ok(product);

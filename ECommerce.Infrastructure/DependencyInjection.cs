@@ -7,6 +7,8 @@ using ECommerce.Infrastructure.Repositories;
 using EntityFramework.Exceptions.SqlServer;
 using ECommerce.Infrastructure.Entity;
 using Microsoft.AspNetCore.Identity;
+using ECommerce.Application.Interfaces;
+using ECommerce.Infrastructure.Identity;
 
 namespace ECommerce.Infrastructure;
 
@@ -26,30 +28,35 @@ public static class DependencyInjection
             }).UseExceptionProcessor(),
             ServiceLifetime.Scoped
         );
-        
-        
+
+
 
         services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));
         services.AddScoped(typeof(IAppLogger<>), typeof(LoggerServices<>));
+        services.AddScoped<IUserMapper, UserMapper>();
+        services.AddScoped<IUserManagment, UserManagment>();
+        services.AddScoped<IRoleManagme, RoleManagme>();
+        services.AddScoped<IUserMapper, UserMapper>();
 
-        services.AddIdentityCore<AppUser>(op=>AddIdentityOptions(op))
+        services.AddIdentityCore<AppUser>(options => AddIdentityOptions(options))
                 .AddRoles<IdentityRole>().AddEntityFrameworkStores<AppDbContext>();
 
+        services.Configure<JWTOptions>(configuration.GetSection("JwtSettings"));
         return services;
 
-        
+
     }
 
     public static IdentityOptions AddIdentityOptions(this IdentityOptions options)
     {
-            options.SignIn.RequireConfirmedPhoneNumber = true;
-            options.SignIn.RequireConfirmedEmail = true;
-            options.Tokens.EmailConfirmationTokenProvider = TokenOptions.DefaultEmailProvider;
-            options.Password.RequireDigit = true;
-            options.Password.RequireLowercase = true;
-            options.Password.RequireUppercase = true;
-            options.Password.RequireNonAlphanumeric = true;
-            options.Password.RequiredLength = 8;
+        options.SignIn.RequireConfirmedPhoneNumber = true;
+        options.SignIn.RequireConfirmedEmail = true;
+        options.Tokens.EmailConfirmationTokenProvider = TokenOptions.DefaultEmailProvider;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Password.RequiredLength = 8;
 
         return options;
     }

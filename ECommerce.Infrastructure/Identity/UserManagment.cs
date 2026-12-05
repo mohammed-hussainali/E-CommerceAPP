@@ -1,0 +1,109 @@
+using System.Security.Claims;
+using ECommerce.Application.DTOs.UserDto;
+using ECommerce.Application.Interfaces;
+using ECommerce.Infrastructure.Data.Contexts;
+using ECommerce.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using ECommerce.Infrastructure.Entity;
+using Microsoft.Identity.Client;
+using System.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+
+namespace ECommerce.Infrastructure.Identity;
+
+public class UserManagment(
+    IRoleManagme role, 
+    UserManager<AppUser> userManager,
+    AppDbContext context, 
+    IUserMapper mapper) : IUserManagment
+{
+    public async Task<bool> Create(CreateUserDto userDto)
+    {
+        var user = new AppUser
+        {
+            FullName = userDto.FullName,
+            Email = userDto.Email
+
+        };
+        if (userManager.FindByEmailAsync(user.Email) is null)
+        {
+            return (await userManager.CreateAsync(user, user.PasswordHash!)).Succeeded;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    public async Task<IEnumerable<UserResponceDto>> GetAll()
+    {
+        IEnumerable<AppUser> All = userManager.Users;
+
+        return mapper.FromModels(All);
+    }
+
+    public async Task<UserResponceDto> GetByEmail(string email)
+    {
+        var user = await userManager.FindByEmailAsync(email);
+
+        if (user is null)
+            throw new Exception(nameof(user));
+
+        return mapper.FromModel(user);
+    }
+
+    public async Task<UserResponceDto> GetByID(string id)
+    {
+        var user = await userManager.FindByIdAsync(id);
+
+        return mapper.FromModel(user);
+    }
+
+    public async Task<List<Claim>> GetUserClaims(string Id)
+    {
+        var user = await userManager.FindByIdAsync(Id);
+        string roleName = await role.GetUserRole(user!.Email);
+
+        List<Claim> claims = [
+            new Claim("fullName",user.FullName),
+             new Claim(ClaimTypes.NameIdentifier,user.Id),
+             new Claim(ClaimTypes.Email,user.Email),
+             new Claim(ClaimTypes.Role,roleName),
+         ];
+
+        return claims;
+    }
+
+    public async Task<bool> Login(LoginUserDto loginUser)
+    {
+        var user = await userManager.FindByEmailAsync(loginUser.Email);
+
+        if (user is null)
+            return false;
+
+        string roleName = await role.GetUserRole(user.Email!);
+        if (string.IsNullOrEmpty(roleName))
+            return false;
+
+        return await userManager.CheckPasswordAsync(user, user.PasswordHash!);
+
+    }
+
+    public async Task<int> RemoveUser(string Id)
+    {
+        var user = await context.Users.FindAsync(Id);
+
+        if (user is null)
+            throw new Exception("User Not Found");
+
+        context.Users.Remove(user);
+
+        return await context.SaveChangesAsync();
+
+    }
+
+
+
+
+}
