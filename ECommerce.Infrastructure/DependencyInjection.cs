@@ -16,30 +16,13 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        string connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? configuration["DefaultConnection:ConnectionString"]
-            ?? "";
 
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(connectionString, sqlOptions =>
-            {
-                sqlOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
-                sqlOptions.EnableRetryOnFailure();
-            }).UseExceptionProcessor(),
-            ServiceLifetime.Scoped
-        );
-
-
-
-        services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));
-        services.AddScoped(typeof(IAppLogger<>), typeof(LoggerServices<>));
-        services.AddScoped<IUserMapper, UserMapper>();
-        services.AddScoped<IUserManagment, UserManagment>();
-        services.AddScoped<IRoleManagme, RoleManagme>();
-        services.AddScoped<IUserMapper, UserMapper>();
-
-        services.AddIdentityCore<AppUser>(options => AddIdentityOptions(options))
-                .AddRoles<IdentityRole>().AddEntityFrameworkStores<AppDbContext>();
+        services.AddDatabasseServices(configuration)
+        .AddManagmentServices()
+        .AddIdentityCore<AppUser>(options => AddIdentityOptions(options))
+        .AddRoles<IdentityRole>()
+        .AddEntityFrameworkStores<AppDbContext>()
+        .AddValidationServices();
 
         services.Configure<JWTOptions>(configuration.GetSection("JwtSettings"));
         return services;
@@ -47,6 +30,39 @@ public static class DependencyInjection
 
     }
 
+    public static IServiceCollection AddDatabasseServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        string connectionString = configuration.GetConnectionString("DefaultConnection")
+           ?? configuration["DefaultConnection:ConnectionString"]
+           ?? "";
+
+        services.AddDbContext<AppDbContext>(options =>
+        options.UseSqlServer(connectionString, sqlOptions =>
+        {
+            sqlOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
+            sqlOptions.EnableRetryOnFailure();
+        }).UseExceptionProcessor(),
+        ServiceLifetime.Scoped
+    );
+
+        return services;
+    }
+    public static IServiceCollection AddManagmentServices(this IServiceCollection services)
+    {
+        services.AddScoped<IUserMapper, UserMapper>();
+        services.AddScoped<IUserManagment, UserManagment>();
+        services.AddScoped<IRoleManagme, RoleManagme>();
+        services.AddScoped<IUserMapper, UserMapper>();
+        services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));
+        services.AddScoped(typeof(IAppLogger<>), typeof(LoggerServices<>));
+        return services;
+    }
+    public static IServiceCollection AddValidationServices(this IServiceCollection services)
+    {
+        services.AddScoped<IValidationServices, ValidationServices>();
+
+        return services;
+    }
     public static IdentityOptions AddIdentityOptions(this IdentityOptions options)
     {
         options.SignIn.RequireConfirmedPhoneNumber = true;

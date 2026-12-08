@@ -2,6 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using ECommerce.Application.Interfaces;
 using ECommerce.Application.Services;
 using ECommerce.Application.Mappings;
+using ECommerce.Application.DTOs.UserDto;
+using ECommerce.Application.Validation;
+using FluentValidation;
 
 namespace ECommerce.Application;
 
@@ -12,6 +15,10 @@ public static class DependencyInjection
         services.AddAutoMapper(cfg => { }, typeof(MappingConfig).Assembly);
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<ICategoryService, CategoryService>();
+
+        services.AddScoped<IValidator<CreateUserDto>, CreateUserValidator>();
+        services.AddScoped<IValidator<LoginUserDto>, LoginUserValidator>();
+        
 
         return services;
     }
