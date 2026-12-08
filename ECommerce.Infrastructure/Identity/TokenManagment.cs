@@ -41,7 +41,8 @@ public class TokenManagment : ITokenManagment
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SecretKey));
 
-        var signingCredintional = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        string security_algorithm = SecurityAlgorithms.HmacSha256;
+        var signingCredintional = new SigningCredentials(key, security_algorithm);
 
         DateTime tokenExpirationInMinuets = DateTime.UtcNow.AddMinutes(_options.TokenExpirationInMinuets);
 
