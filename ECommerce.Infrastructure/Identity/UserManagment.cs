@@ -63,16 +63,24 @@ public class UserManagment(
     public async Task<List<Claim>> GetUserClaims(string Id)
     {
         var user = await userManager.FindByIdAsync(Id);
-        string roleName = await role.GetUserRole(user!.Email);
+        if (user?.Email is not { Length: > 0 } email)
+        {
+            return [];
+        }
 
-        List<Claim> claims = [
-            new Claim("fullName",user.FullName),
-             new Claim(ClaimTypes.NameIdentifier,user.Id),
-             new Claim(ClaimTypes.Email,user.Email),
-             new Claim(ClaimTypes.Role,roleName),
-         ];
+        var roleName = (await userManager.GetRolesAsync(user)).FirstOrDefault();
+        if (string.IsNullOrEmpty(roleName))
+        {
+            return [];
+        }
 
-        return claims;
+        return
+        [
+            new Claim("fullName", user.FullName ?? string.Empty),
+            new Claim(ClaimTypes.NameIdentifier, user.Id),
+            new Claim(ClaimTypes.Email, email),
+            new Claim(ClaimTypes.Role, roleName)
+        ];
     }
 
     public async Task<bool> Login(LoginUserDto loginUser)
@@ -86,7 +94,7 @@ public class UserManagment(
         if (string.IsNullOrEmpty(roleName))
             return false;
 
-        return await userManager.CheckPasswordAsync(user, user.PasswordHash!);
+        return await userManager.CheckPasswordAsync(user, loginUser.PassWord);
 
     }
 

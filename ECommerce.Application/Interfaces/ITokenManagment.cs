@@ -11,11 +11,11 @@ public interface ITokenManagment
 
     Task<bool> ValidateRefreshToken(string refreshToken);
 
-    Task<string> GetUserIdByRefreshToken(string refreshToken);
+    Task<string?> GetUserIdByRefreshToken(string refreshToken);
 
     Task<int> AddRefreshToken(string userId, string refreshToken);
 
-    Task<int> UpdateRefreshToken(string userId , string refreshToken);
+    Task<int> UpdateRefreshToken(string userId, string currentRefreshToken, string newRefreshToken);
 
     string GenerateToken(List<Claim> claims);
 

@@ -3,6 +3,7 @@ using ECommerce.Application.DTOs.ResponseDTOs;
 using ECommerce.Application.DTOs.UserDto;
 using ECommerce.Application.Interfaces;
 using ECommerce.Infrastructure.Data.Contexts;
+using ECommerce.Infrastructure.Entity;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,9 @@ namespace ECommerce.Infrastructure.Identity;
 public class AuthenticationServices(
     IValidationServices validationServices,
     IValidator<CreateUserDto> createUserValidator,
+    IValidator<LoginUserDto> loginUserValidator,
+    IUserManagment userManagement,
+    ITokenManagment tokenManagement,
     AppDbContext context,
     IServiceScopeFactory scopeFactory,
     ILogger<AuthenticationServices> logger) : IAuthenticationServices
@@ -47,14 +51,14 @@ public class AuthenticationServices(
             await using var scope = scopeFactory.CreateAsyncScope();
             var services = scope.ServiceProvider;
             var registrationContext = services.GetRequiredService<AppDbContext>();
-            var userManagement = services.GetRequiredService<IUserManagment>();
+            var registrationUserManagement = services.GetRequiredService<IUserManagment>();
             var roleManagement = services.GetRequiredService<IRoleManagme>();
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
             await using var transaction = await registrationContext.Database
                 .BeginTransactionAsync(IsolationLevel.Serializable);
 
-            if (!await userManagement.Create(userDto))
+            if (!await registrationUserManagement.Create(userDto))
             {
                 logger.LogWarning("Identity declined account creation");
                 return new ResponsDTO(success: false, message: "Could not create the account.");
@@ -86,13 +90,68 @@ public class AuthenticationServices(
         });
     }
 
-    public Task<LoginResponceDto> LoginUser(LoginUserDto loginUserDto)
+    public async Task<LoginResponceDto> LoginUser(LoginUserDto loginUserDto)
     {
-        throw new NotImplementedException();
+        var validationResult = await validationServices.ValidationAsync(loginUserDto, loginUserValidator);
+        if (!validationResult.Success)
+        {
+            logger.LogInformation("Login rejected by validation");
+            return new LoginResponceDto(message: validationResult.Message);
+        }
+
+        if (!await userManagement.Login(loginUserDto))
+        {
+            logger.LogInformation("Login rejected because credentials were invalid");
+            return new LoginResponceDto(message: "Invalid user credentials.");
+        }
+
+        var user = await userManagement.GetByEmail(loginUserDto.Email);
+        var claims = await userManagement.GetUserClaims(user.ID);
+        if (claims.Count == 0)
+        {
+            return new LoginResponceDto(message: "Invalid user credentials.");
+        }
+
+        var jwtToken = tokenManagement.GenerateToken(claims);
+        var refreshToken = tokenManagement.GetRefreshToken();
+
+        if (await tokenManagement.AddRefreshToken(user.ID, refreshToken) <= 0)
+        {
+            logger.LogError("Could not save the login refresh token");
+            return new LoginResponceDto(message: "Could not complete login.");
+        }
+
+        logger.LogInformation("Login completed");
+        return new LoginResponceDto(success: true, token: jwtToken, refreshToken: refreshToken);
     }
 
-    public Task<LoginResponceDto> RetriveToken(string refreshToken)
+    public async Task<LoginResponceDto> RetriveToken(string refreshToken)
     {
-        throw new NotImplementedException();
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return new LoginResponceDto(message: "Invalid token.");
+        }
+
+        var userId = await tokenManagement.GetUserIdByRefreshToken(refreshToken);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return new LoginResponceDto(message: "Invalid token.");
+        }
+
+        var claims = await userManagement.GetUserClaims(userId);
+        if (claims.Count == 0)
+        {
+            return new LoginResponceDto(message: "Invalid token.");
+        }
+
+        var newJwtToken = tokenManagement.GenerateToken(claims);
+        var newRefreshToken = tokenManagement.GetRefreshToken();
+        if (await tokenManagement.UpdateRefreshToken(userId, refreshToken, newRefreshToken) == 0)
+        {
+            return new LoginResponceDto(message: "Invalid token.");
+        }
+
+        logger.LogInformation("Token refresh completed");
+        return new LoginResponceDto(success: true, token: newJwtToken, refreshToken: newRefreshToken);
     }
 }

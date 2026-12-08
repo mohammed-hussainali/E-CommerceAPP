@@ -89,26 +89,29 @@ public class TokenManagment : ITokenManagment
 
     }
 
-    public async Task<string> GetUserIdByRefreshToken(string refreshToken)
+    public async Task<string?> GetUserIdByRefreshToken(string refreshToken)
     {
-        return (await _context.RefreshToken.FirstOrDefaultAsync(u => u.Token == refreshToken))!.UserId;
+        var match = await FindRefreshToken(refreshToken)
+            .Select(entry => new { entry.UserId, entry.Token })
+            .FirstOrDefaultAsync();
+
+        return match is not null && string.Equals(match.Token, refreshToken, StringComparison.Ordinal)
+            ? match.UserId
+            : null;
     }
 
-    public async Task<int> UpdateRefreshToken(string userId, string refreshToken)
+    public Task<int> UpdateRefreshToken(string userId, string currentRefreshToken, string newRefreshToken)
     {
-        var user = await _context.RefreshToken.FirstOrDefaultAsync(x => x.Token == refreshToken);
-        if (user is null)
-            return -1;
-
-        user.Token = refreshToken;
-        return await _context.SaveChangesAsync();
+        return FindRefreshToken(currentRefreshToken)
+            .Where(entry => entry.UserId == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.Token, newRefreshToken));
     }
 
     public async Task<bool> ValidateRefreshToken(string refreshToken)
     {
-        var user = await _context.RefreshToken.FirstOrDefaultAsync(x => x.Token == refreshToken);
-
-        return user != null;
-
+        return await GetUserIdByRefreshToken(refreshToken) is not null;
     }
+
+    private IQueryable<RefreshToken> FindRefreshToken(string refreshToken) =>
+        _context.RefreshToken.Where(entry => EF.Functions.Collate(entry.Token, "Latin1_General_100_BIN2") == refreshToken);
 }
