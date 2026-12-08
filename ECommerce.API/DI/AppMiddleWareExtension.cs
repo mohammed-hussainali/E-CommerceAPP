@@ -2,12 +2,15 @@
 
 namespace ECommerce.API.DI
 {
+    using Scalar.AspNetCore;
     using Serilog.Context;
 
     public static class AppMiddleWareExtension
     {
         public static WebApplication AddAppMeddleWare(this WebApplication app)
         {
+
+            app.MapScalarApiReference();
             app.Use(async (context, next) =>
             {
                 using var requestLog = LogContext.PushProperty("RequestId", context.TraceIdentifier);
