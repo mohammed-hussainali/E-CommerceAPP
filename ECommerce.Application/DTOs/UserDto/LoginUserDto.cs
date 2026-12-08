@@ -1,7 +1,8 @@
+using System.Buffers.Text;
+
 namespace ECommerce.Application.DTOs.UserDto;
 
-public class LoginUserDto
+public class LoginUserDto : BaseUser
 {
-    public  string Email {get;set;}
-    public  string PassWord {get;set;}
+
 }

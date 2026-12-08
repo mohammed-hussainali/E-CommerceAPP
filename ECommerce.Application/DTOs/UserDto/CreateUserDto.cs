@@ -1,11 +1,10 @@
+using System.Buffers.Text;
+
 namespace ECommerce.Application.DTOs.UserDto;
 
-public class CreateUserDto
+public class CreateUserDto:BaseUser
 {
-
-    public string PassWord { get; set; }
     public string FullName { get; set; }
-    public string Email { get; set; }
-
+    public string ConfirmPassword { get; set; }
 
 }
