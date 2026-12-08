@@ -10,17 +10,17 @@ namespace ECommerce.Infrastructure
     {
         public void LoginError(Exception exception, string message)
         {
-            logger.LogError(exception.Message, message);
+            logger.LogError(exception, "{Message}", message);
         }
 
         public void LoginInformation(string message)
         {
-            logger.LogInformation(message);
+            logger.LogInformation("{Message}", message);
         }
 
         public void LoginWarning(string message)
         {
-            logger.LogWarning(message);
+            logger.LogWarning("{Message}", message);
 
         }
     }

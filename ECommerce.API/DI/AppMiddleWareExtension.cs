@@ -2,10 +2,17 @@
 
 namespace ECommerce.API.DI
 {
+    using Serilog.Context;
+
     public static class AppMiddleWareExtension
     {
         public static WebApplication AddAppMeddleWare(this WebApplication app)
         {
+            app.Use(async (context, next) =>
+            {
+                using var requestLog = LogContext.PushProperty("RequestId", context.TraceIdentifier);
+                await next(context);
+            });
             app.UseSerilogRequestLogging();
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
