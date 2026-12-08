@@ -5,3 +5,14 @@ Accept: application/json
 
 ###
 Get https://localhost:7223/product
+###
+# Controller: ProductsController.GetAll
+GET {{ECommerce.API_HostAddress}}/api/Products
+Accept: application/json
+
+###
+# Controller: CategoriesController.GetAll
+GET {{ECommerce.API_HostAddress}}/api/Categories
+Accept: application/json
+
+###
