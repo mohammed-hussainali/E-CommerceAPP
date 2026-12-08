@@ -10,7 +10,7 @@ public interface IProductService
 {
     Task<IEnumerable<GetProductDTO>> GetAllAsync();
     Task<GetProductDTO?> GetByIdAsync(Guid id);
-    Task<ResponsDTO> AddAsync(ProductDTO entity);
+    Task<(ResponsDTO Response, Guid? ProductId)> AddAsync(ProductDTO entity);
     Task<ResponsDTO> UpdateAsync(UpdateProductDTO entity);
     Task<ResponsDTO> DeleteAsync(Guid id);
 }

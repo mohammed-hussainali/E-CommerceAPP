@@ -23,21 +23,18 @@ public class ProductService : IProductService
         _mapper = mapper;
     }
 
-    public async Task<ResponsDTO> AddAsync(ProductDTO entity)
+    public async Task<(ResponsDTO Response, Guid? ProductId)> AddAsync(ProductDTO entity)
     {
         var categoryExists = await _categoryRepo.GetByIdAsync(entity.CategoryId);
-       
         if (categoryExists is null)
-            return new ResponsDTO(false, "Category does not exist");
-
-
-        //if (entity.CategoryId == Guid.Empty)
-        //    return new ResponsDTO(false, "CategoryId is required");
+            return (new ResponsDTO(false, "Category does not exist"), null);
 
         var product = _mapper.Map<Product>(entity);
         product.Id = Guid.NewGuid();
         var result = await _productRepo.AddAsync(product);
-        return new ResponsDTO(result > 0, result > 0 ? "Product created successfully" : "Failed to create product");
+        return result > 0
+            ? (new ResponsDTO(true, "Product created successfully"), product.Id)
+            : (new ResponsDTO(false, "Failed to create product"), null);
     }
 
     public async Task<ResponsDTO> DeleteAsync(Guid id)

@@ -38,11 +38,11 @@ public class ProductsController(IProductService _productService) : ControllerBas
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] ProductDTO dto)
     {
-        var result = await _productService.AddAsync(dto);
-        if (!result.Success)
-            return BadRequest(result);
+        var (response, productId) = await _productService.AddAsync(dto);
+        if (!response.Success)
+            return BadRequest(response);
 
-        return Ok(result);
+        return CreatedAtAction(nameof(GetById), new { id = productId }, response);
     }
 
     [HttpPut("{id:guid}")]
@@ -53,7 +53,7 @@ public class ProductsController(IProductService _productService) : ControllerBas
         if (!result.Success)
             return BadRequest(result);
 
-        return Ok(result);
+        return NoContent();
     }
 
     [HttpDelete("{id:guid}")]
