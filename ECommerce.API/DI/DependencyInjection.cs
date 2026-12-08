@@ -1,7 +1,6 @@
 ﻿using ECommerce.API.Middleware;
 using ECommerce.Application;
 using ECommerce.Infrastructure;
-using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.IdentityModel.Tokens.Experimental;

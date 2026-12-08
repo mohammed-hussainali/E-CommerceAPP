@@ -18,11 +18,12 @@ public static class DependencyInjection
     {
 
         services.AddDatabasseServices(configuration)
-        .AddManagmentServices()
-        .AddIdentityCore<AppUser>(options => AddIdentityOptions(options))
-        .AddRoles<IdentityRole>()
-        .AddEntityFrameworkStores<AppDbContext>()
-        .AddValidationServices();
+            .AddManagmentServices()
+            .AddValidationServices();
+
+        services.AddIdentityCore<AppUser>(options => AddIdentityOptions(options))
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<AppDbContext>();
 
         services.Configure<JWTOptions>(configuration.GetSection("JwtSettings"));
         return services;
@@ -51,6 +52,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IUserMapper, UserMapper>();
         services.AddScoped<IUserManagment, UserManagment>();
+        services.AddScoped<IAuthenticationServices, AuthenticationServices>();
         services.AddScoped<IRoleManagme, RoleManagme>();
         services.AddScoped<IUserMapper, UserMapper>();
         services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));

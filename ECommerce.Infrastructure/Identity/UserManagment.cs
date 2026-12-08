@@ -20,20 +20,20 @@ public class UserManagment(
 {
     public async Task<bool> Create(CreateUserDto userDto)
     {
-        var user = new AppUser
-        {
-            FullName = userDto.FullName,
-            Email = userDto.Email
-
-        };
-        if (userManager.FindByEmailAsync(user.Email) is null)
-        {
-            return (await userManager.CreateAsync(user, user.PasswordHash!)).Succeeded;
-        }
-        else
+        if (await userManager.FindByEmailAsync(userDto.Email) is not null)
         {
             return false;
         }
+
+        var user = new AppUser
+        {
+            FullName = userDto.FullName,
+            Email = userDto.Email,
+            UserName = userDto.Email
+        };
+
+        var result = await userManager.CreateAsync(user, userDto.PassWord);
+        return result.Succeeded;
     }
 
     public async Task<IEnumerable<UserResponceDto>> GetAll()

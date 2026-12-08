@@ -9,10 +9,11 @@ public class RoleManagme(UserManager<AppUser> userManager) : IRoleManagme
 {
     public async Task<bool?> AddUserToRole(CreateUserDto userDto, string roleName)
     {
-        AppUser user = new AppUser
+        var user = await userManager.FindByEmailAsync(userDto.Email);
+        if (user is null)
         {
-            FullName = userDto.FullName
-        };
+            return false;
+        }
 
         return (await userManager.AddToRoleAsync(user, roleName)).Succeeded;
     }
