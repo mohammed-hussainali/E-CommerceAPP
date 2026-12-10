@@ -4,6 +4,7 @@ using ECommerce.Application.DTOs.UserDto;
 using ECommerce.Application.Interfaces;
 using ECommerce.Infrastructure.Data.Contexts;
 using ECommerce.Infrastructure.Entity;
+using ECommerce.Infrastructure.Entity;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,9 @@ public class AuthenticationServices(
     IUserManagment userManagement,
     ITokenManagment tokenManagement,
     AppDbContext context,
-    IServiceScopeFactory scopeFactory,
+    RoleManager<IdentityRole> roleManager,
+    UserManager<AppUser> userManager,
+   IRoleManagment roleManagment,
     ILogger<AuthenticationServices> logger) : IAuthenticationServices
 {
     public async Task<ResponsDTO> CreateUser(CreateUserDto userDto)
@@ -47,25 +50,18 @@ public class AuthenticationServices(
                 logger.LogWarning("Retrying account registration. Attempt {Attempt}", attempt);
             }
 
-            // Start each retry with a fresh context and Identity stores.
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var services = scope.ServiceProvider;
-            var registrationContext = services.GetRequiredService<AppDbContext>();
-            var registrationUserManagement = services.GetRequiredService<IUserManagment>();
-            var roleManagement = services.GetRequiredService<IRoleManagme>();
-            var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-
-            await using var transaction = await registrationContext.Database
+          
+            await using var transaction = await context.Database
                 .BeginTransactionAsync(IsolationLevel.Serializable);
 
-            if (!await registrationUserManagement.Create(userDto))
+            if (!await userManagement.Create(userDto))
             {
                 logger.LogWarning("Identity declined account creation");
                 return new ResponsDTO(success: false, message: "Could not create the account.");
             }
 
-            var userCount = await registrationContext.Users.CountAsync();
-            var roleName = userCount > 1 ? "User" : "Admin";
+            var userCount = await context.Users.CountAsync();
+            var roleName = userCount > 1 ? RoleConstants.UserRole : RoleConstants.AdminRole;
 
             if (!await roleManager.RoleExistsAsync(roleName))
             {
@@ -78,14 +74,14 @@ public class AuthenticationServices(
                 }
             }
 
-            if (await roleManagement.AddUserToRole(userDto, roleName) != true)
+            if (await roleManagment.AddUserToRole(userDto, roleName) != true)
             {
                 logger.LogError("Could not assign account role {Role}", roleName);
                 return new ResponsDTO(success: false, message: "Could not assign the account role.");
             }
 
             await transaction.CommitAsync();
-            logger.LogInformation("Account registration completed with role {Role}", roleName);
+            logger.LogInformation(message: "Account registration completed with role {Role}", roleName);
             return new ResponsDTO(success: true, message: "Account created successfully.");
         });
     }
@@ -99,30 +95,37 @@ public class AuthenticationServices(
             return new LoginResponceDto(message: validationResult.Message);
         }
 
-        if (!await userManagement.Login(loginUserDto))
+        var strategy = context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            logger.LogInformation("Login rejected because credentials were invalid");
-            return new LoginResponceDto(message: "Invalid user credentials.");
-        }
+           
+            await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-        var user = await userManagement.GetByEmail(loginUserDto.Email);
-        var claims = await userManagement.GetUserClaims(user.ID);
-        if (claims.Count == 0)
-        {
-            return new LoginResponceDto(message: "Invalid user credentials.");
-        }
+            if (!await userManagement.Login(loginUserDto))
+            {
+                logger.LogInformation("Login rejected because credentials were invalid");
+                return new LoginResponceDto(message: "Invalid user credentials.");
+            }
 
-        var jwtToken = tokenManagement.GenerateToken(claims);
-        var refreshToken = tokenManagement.GetRefreshToken();
+            var user = await userManagement.GetByEmail(loginUserDto.Email);
+            var claims = await userManagement.GetUserClaims(user.Data!.ID);
+            if (claims.Count == 0)
+            {
+                return new LoginResponceDto(message: "Invalid user credentials.");
+            }
 
-        if (await tokenManagement.AddRefreshToken(user.ID, refreshToken) <= 0)
-        {
-            logger.LogError("Could not save the login refresh token");
-            return new LoginResponceDto(message: "Could not complete login.");
-        }
+            var jwtToken = tokenManagement.GenerateToken(claims);
+            var refreshToken = tokenManagement.GetRefreshToken();
+            if (await tokenManagement.AddRefreshToken(user.Data.ID, refreshToken) <= 0)
+            {
+                logger.LogError("Could not save the login refresh token");
+                return new LoginResponceDto(message: "Could not complete login.");
+            }
 
-        logger.LogInformation("Login completed");
-        return new LoginResponceDto(success: true, token: jwtToken, refreshToken: refreshToken);
+            await transaction.CommitAsync();
+            logger.LogInformation("Login completed");
+            return new LoginResponceDto(success: true, token: jwtToken, refreshToken: refreshToken);
+        });
     }
 
     public async Task<LoginResponceDto> RetriveToken(string refreshToken)
@@ -153,5 +156,40 @@ public class AuthenticationServices(
 
         logger.LogInformation("Token refresh completed");
         return new LoginResponceDto(success: true, token: newJwtToken, refreshToken: newRefreshToken);
+    }
+
+    public async Task Logout(string refreshToken)
+    {
+        if (!string.IsNullOrWhiteSpace(refreshToken))
+        {
+            await tokenManagement.RevokeRefreshToken(refreshToken);
+        }
+    }
+
+    public async Task<ResponsDTO> ChangePassword(string userId, ChangePasswordDto request)
+    {
+        var strategy = context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            
+
+            await using var transaction = await context.Database.BeginTransactionAsync();
+            var user = await userManager.FindByIdAsync(userId);
+            if (user is null)
+            {
+                return new ResponsDTO(false, "Could not change the password.");
+            }
+
+            var result = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+            if (!result.Succeeded)
+            {
+                return new ResponsDTO(false, string.Join(", ", result.Errors.Select(error => error.Description)));
+            }
+
+            await tokenManagement.RevokeUserRefreshTokens(user.Id);
+            await transaction.CommitAsync();
+            logger.LogInformation("Password changed and refresh sessions revoked");
+            return new ResponsDTO(true, "Password changed successfully.");
+        });
     }
 }

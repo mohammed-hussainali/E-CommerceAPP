@@ -54,7 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IUserManagment, UserManagment>();
         services.AddScoped<IAuthenticationServices, AuthenticationServices>();
         services.AddScoped<ITokenManagment, TokenManagment>();
-        services.AddScoped<IRoleManagme, RoleManagme>();
+        services.AddScoped<IRoleManagment, RoleManagme>();
         services.AddScoped<IUserMapper, UserMapper>();
         services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));
         services.AddScoped(typeof(IAppLogger<>), typeof(LoggerServices<>));

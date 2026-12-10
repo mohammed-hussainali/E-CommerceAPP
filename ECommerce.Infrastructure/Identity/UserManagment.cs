@@ -1,21 +1,17 @@
 using System.Security.Claims;
+using ECommerce.Application.DTOs.ResponseDTOs;
 using ECommerce.Application.DTOs.UserDto;
 using ECommerce.Application.Interfaces;
 using ECommerce.Infrastructure.Data.Contexts;
-using ECommerce.Domain.Entities;
-using Microsoft.AspNetCore.Identity;
 using ECommerce.Infrastructure.Entity;
-using Microsoft.Identity.Client;
-using System.Diagnostics;
-using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
 
 namespace ECommerce.Infrastructure.Identity;
 
 public class UserManagment(
-    IRoleManagme role, 
+    IRoleManagment role,
     UserManager<AppUser> userManager,
-    AppDbContext context, 
+    AppDbContext context,
     IUserMapper mapper) : IUserManagment
 {
     public async Task<bool> Create(CreateUserDto userDto)
@@ -40,24 +36,29 @@ public class UserManagment(
     {
         IEnumerable<AppUser> All = userManager.Users;
 
+        if (All is null || !All.Any())
+            return Enumerable.Empty<UserResponceDto>();
+
         return mapper.FromModels(All);
     }
 
-    public async Task<UserResponceDto> GetByEmail(string email)
+    public async Task<ResponsDTO< UserResponceDto>> GetByEmail(string email)
     {
         var user = await userManager.FindByEmailAsync(email);
 
         if (user is null)
-            throw new Exception(nameof(user));
+            return new (false,$"User by {email} Not Found",null);
 
-        return mapper.FromModel(user);
+        return new (true,data:mapper.FromModel(user));
     }
 
-    public async Task<UserResponceDto> GetByID(string id)
+    public async Task<ResponsDTO<UserResponceDto?>> GetByID(string id)
     {
-        var user = await userManager.FindByIdAsync(id);
+         var user = await userManager.FindByIdAsync(id);
+       if (user is null)
+            return new (false,$"User by {id} Not Found",null);
 
-        return mapper.FromModel(user);
+        return new (true,data:mapper.FromModel(user));
     }
 
     public async Task<List<Claim>> GetUserClaims(string Id)

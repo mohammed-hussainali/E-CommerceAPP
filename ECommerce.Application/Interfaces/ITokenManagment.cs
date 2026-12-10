@@ -17,6 +17,10 @@ public interface ITokenManagment
 
     Task<int> UpdateRefreshToken(string userId, string currentRefreshToken, string newRefreshToken);
 
+    Task<int> RevokeRefreshToken(string refreshToken);
+
+    Task<int> RevokeUserRefreshTokens(string userId);
+
     string GenerateToken(List<Claim> claims);
 
 

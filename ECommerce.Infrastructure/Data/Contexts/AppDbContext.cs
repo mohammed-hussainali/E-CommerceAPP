@@ -19,6 +19,12 @@ public class AppDbContext : IdentityDbContext<AppUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<RefreshToken>(session =>
+        {
+            session.Property(token => token.TokenHash).HasMaxLength(64).IsUnicode(false);
+            session.HasIndex(token => token.TokenHash).IsUnique();
+        });
+
 
         modelBuilder.Entity<Category>()
             .HasMany(c => c.Products)

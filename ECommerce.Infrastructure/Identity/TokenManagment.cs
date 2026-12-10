@@ -6,7 +6,6 @@ using ECommerce.Application.Interfaces;
 using ECommerce.Infrastructure.Data.Contexts;
 using ECommerce.Infrastructure.Entity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -14,6 +13,7 @@ namespace ECommerce.Infrastructure.Identity;
 
 public class TokenManagment : ITokenManagment
 {
+    private static readonly TimeSpan RefreshSessionLifetime = TimeSpan.FromDays(7);
     private readonly AppDbContext _context;
     private readonly JWTOptions _options;
 
@@ -28,7 +28,8 @@ public class TokenManagment : ITokenManagment
         var RefreshToken = new RefreshToken
         {
             UserId = userId,
-            Token = refreshToken
+            TokenHash = HashRefreshToken(refreshToken),
+            ExpiresAtUtc = DateTimeOffset.UtcNow.Add(RefreshSessionLifetime)
         };
         _context.RefreshToken.Add(RefreshToken);
 
@@ -89,22 +90,19 @@ public class TokenManagment : ITokenManagment
 
     }
 
-    public async Task<string?> GetUserIdByRefreshToken(string refreshToken)
+    public Task<string?> GetUserIdByRefreshToken(string refreshToken)
     {
-        var match = await FindRefreshToken(refreshToken)
-            .Select(entry => new { entry.UserId, entry.Token })
+        return FindActiveRefreshToken(refreshToken, DateTimeOffset.UtcNow)
+            .Select(entry => entry.UserId)
             .FirstOrDefaultAsync();
-
-        return match is not null && string.Equals(match.Token, refreshToken, StringComparison.Ordinal)
-            ? match.UserId
-            : null;
     }
 
     public Task<int> UpdateRefreshToken(string userId, string currentRefreshToken, string newRefreshToken)
     {
-        return FindRefreshToken(currentRefreshToken)
+        var newHash = HashRefreshToken(newRefreshToken);
+        return FindActiveRefreshToken(currentRefreshToken, DateTimeOffset.UtcNow)
             .Where(entry => entry.UserId == userId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.Token, newRefreshToken));
+            .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.TokenHash, newHash));
     }
 
     public async Task<bool> ValidateRefreshToken(string refreshToken)
@@ -112,6 +110,28 @@ public class TokenManagment : ITokenManagment
         return await GetUserIdByRefreshToken(refreshToken) is not null;
     }
 
-    private IQueryable<RefreshToken> FindRefreshToken(string refreshToken) =>
-        _context.RefreshToken.Where(entry => EF.Functions.Collate(entry.Token, "Latin1_General_100_BIN2") == refreshToken);
+    public Task<int> RevokeRefreshToken(string refreshToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return FindActiveRefreshToken(refreshToken, now)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.RevokedAtUtc, now));
+    }
+
+    public Task<int> RevokeUserRefreshTokens(string userId)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return _context.RefreshToken
+            .Where(entry => entry.UserId == userId && entry.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(entry => entry.RevokedAtUtc, now));
+    }
+
+    private IQueryable<RefreshToken> FindActiveRefreshToken(string refreshToken, DateTimeOffset now)
+    {
+        var tokenHash = HashRefreshToken(refreshToken);
+        return _context.RefreshToken.Where(entry =>
+            entry.TokenHash == tokenHash && entry.RevokedAtUtc == null && entry.ExpiresAtUtc > now);
+    }
+
+    private static string HashRefreshToken(string refreshToken) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
 }

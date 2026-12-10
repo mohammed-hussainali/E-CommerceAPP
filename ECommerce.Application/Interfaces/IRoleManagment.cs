@@ -3,7 +3,7 @@ using ECommerce.Application.DTOs.UserDto;
 
 namespace ECommerce.Application.Interfaces;
 
-public interface IRoleManagme
+public interface IRoleManagment
 {
     Task<string?> GetUserRole(string userEmai);
     

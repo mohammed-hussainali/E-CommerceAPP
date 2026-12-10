@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace ECommerce.Infrastructure.Identity;
 
-public class RoleManagme(UserManager<AppUser> userManager) : IRoleManagme
+public class RoleManagme(UserManager<AppUser> userManager) : IRoleManagment
 {
     public async Task<bool?> AddUserToRole(CreateUserDto userDto, string roleName)
     {

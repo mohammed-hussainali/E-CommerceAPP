@@ -10,4 +10,8 @@ public interface IAuthenticationServices
     Task<LoginResponceDto> LoginUser(LoginUserDto loginUserDto);
 
     Task<LoginResponceDto> RetriveToken(string refreshToken);
+
+    Task Logout(string refreshToken);
+
+    Task<ResponsDTO> ChangePassword(string userId, ChangePasswordDto request);
 }

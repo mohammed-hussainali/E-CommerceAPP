@@ -11,3 +11,12 @@ public class ResponsDTO
         Message = message;
     }
 }
+public class ResponsDTO<T> : ResponsDTO
+{
+    public T? Data { get; set; }
+    public ResponsDTO(bool success = false, string? message = null, T? data = default)
+    : base(success, message)
+    {
+        Data = data;
+    }
+}
