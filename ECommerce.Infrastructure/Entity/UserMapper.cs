@@ -4,8 +4,8 @@ namespace ECommerce.Infrastructure.Entity;
 
 public interface IUserMapper
 {
-     UserResponceDto FromModel(AppUser? user);
-     IEnumerable<UserResponceDto> FromModels(IEnumerable<AppUser> users);
+    UserResponceDto FromModel(AppUser? user);
+    IEnumerable<UserResponceDto> FromModels(IEnumerable<AppUser> users);
 }
 
 public  class UserMapper : IUserMapper
