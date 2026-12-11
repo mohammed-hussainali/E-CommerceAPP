@@ -8,6 +8,7 @@ using EntityFramework.Exceptions.SqlServer;
 using ECommerce.Infrastructure.Entity;
 using Microsoft.AspNetCore.Identity;
 using ECommerce.Application.Interfaces;
+using ECommerce.Application.Interfaces.ServicesInterfaces;
 using ECommerce.Infrastructure.Identity;
 
 namespace ECommerce.Infrastructure;
@@ -34,8 +35,8 @@ public static class DependencyInjection
     public static IServiceCollection AddDatabasseServices(this IServiceCollection services, IConfiguration configuration)
     {
         string connectionString = configuration.GetConnectionString("DefaultConnection")
-           ?? configuration["DefaultConnection:ConnectionString"]
-           ?? "";
+        ?? configuration["DefaultConnection:ConnectionString"]
+        ?? "";
 
         services.AddDbContext<AppDbContext>(options =>
         options.UseSqlServer(connectionString, sqlOptions =>
@@ -57,6 +58,8 @@ public static class DependencyInjection
         services.AddScoped<IRoleManagment, RoleManagme>();
         services.AddScoped<IUserMapper, UserMapper>();
         services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));
+        services.AddScoped(typeof(IIntKeyRepository<>), typeof(IntKeyRepository<>));
+        services.AddScoped<IEmployeeRegistration, EmployeeRegistration>();
         services.AddScoped(typeof(IAppLogger<>), typeof(LoggerServices<>));
         return services;
     }

@@ -1,5 +1,6 @@
 using ECommerce.Domain.Entities;
 using ECommerce.Infrastructure.Entity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,21 +16,37 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<Product> Products { get; set; } = null!;
     public DbSet<Category> Categories { get; set; } = null!;
     public DbSet<RefreshToken> RefreshToken { get; set; } = null!;
+    public DbSet<Employee> Employees { get; set; } = null!;
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(modelBuilder);
-        modelBuilder.Entity<RefreshToken>(session =>
-        {
-            session.Property(token => token.TokenHash).HasMaxLength(64).IsUnicode(false);
-            session.HasIndex(token => token.TokenHash).IsUnique();
-        });
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
+        ChangeIdentityTableName(builder);
+    }
 
-        modelBuilder.Entity<Category>()
-            .HasMany(c => c.Products)
-            .WithOne(p => p.Category)
-            .HasForeignKey(p => p.CategoryId)
-            .OnDelete(DeleteBehavior.Cascade);
+    private void ChangeIdentityTableName(ModelBuilder builder)
+    {
+        builder.Entity<AppUser>()
+        .ToTable("Users");
+
+        builder.Entity<IdentityRole>()
+            .ToTable("Roles");
+
+        builder.Entity<IdentityUserRole<string>>()
+            .ToTable("UserRoles");
+
+        builder.Entity<IdentityUserClaim<string>>()
+            .ToTable("UserClaims");
+
+        builder.Entity<IdentityRoleClaim<string>>()
+            .ToTable("RoleClaims");
+
+        builder.Entity<IdentityUserLogin<string>>()
+            .ToTable("UserLogins");
+
+        builder.Entity<IdentityUserToken<string>>()
+            .ToTable("UserTokens");
     }
 }
