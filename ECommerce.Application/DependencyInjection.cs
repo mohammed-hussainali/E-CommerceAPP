@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IEmployeeMapper, EmployeeMapper>();
         services.AddScoped<IEmployeeServices, EmployeeServices>();
+        services.AddScoped<IPaymentMethode, PaymentMethodeServic>();
 
         services.AddScoped<IValidator<CreateUserDto>, CreateUserValidator>();
         services.AddScoped<IValidator<LoginUserDto>, LoginUserValidator>();

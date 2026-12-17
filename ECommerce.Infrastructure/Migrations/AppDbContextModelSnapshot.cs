@@ -83,6 +83,33 @@ namespace ECommerce.Infrastructure.Migrations
                     b.ToTable("Employees");
                 });
 
+            modelBuilder.Entity("ECommerce.Domain.Entities.PaymentMethod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PaymentMethods");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("56ca4d9d-8d2b-41af-acb3-f7e06b2f6e22"),
+                            Name = "Cash"
+                        },
+                        new
+                        {
+                            Id = new Guid("caf44a11-c78a-450e-af3d-3965146f8918"),
+                            Name = "Visa Card"
+                        });
+                });
+
             modelBuilder.Entity("ECommerce.Domain.Entities.Product", b =>
                 {
                     b.Property<Guid>("Id")

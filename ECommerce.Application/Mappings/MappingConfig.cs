@@ -1,5 +1,6 @@
 using AutoMapper;
 using ECommerce.Application.DTOs.CategoryDTOs;
+using ECommerce.Application.DTOs.PaymentMethodeDtos;
 using ECommerce.Application.DTOs.ProductDTOs;
 using ECommerce.Domain.Entities;
 
@@ -18,5 +19,6 @@ public class MappingConfig : Profile
             .ForMember(dest => dest.getProducts, opt => opt.MapFrom(src => src.Products));
         CreateMap<CategoryDTO, Category>();
         CreateMap<UpdateCategoryDTO, Category>();
+        CreateMap<PaymentMethodDto, PaymentMethod>();
     }
 }

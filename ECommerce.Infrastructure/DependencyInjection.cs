@@ -1,15 +1,15 @@
+using ECommerce.Application.Interfaces;
+using ECommerce.Application.Interfaces.ServicesInterfaces;
+using ECommerce.Domain.Interfaces;
+using ECommerce.Infrastructure.Data.Contexts;
+using ECommerce.Infrastructure.Entity;
+using ECommerce.Infrastructure.Identity;
+using ECommerce.Infrastructure.Repositories;
+using EntityFramework.Exceptions.SqlServer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using ECommerce.Domain.Interfaces;
-using ECommerce.Infrastructure.Data.Contexts;
-using ECommerce.Infrastructure.Repositories;
-using EntityFramework.Exceptions.SqlServer;
-using ECommerce.Infrastructure.Entity;
-using Microsoft.AspNetCore.Identity;
-using ECommerce.Application.Interfaces;
-using ECommerce.Application.Interfaces.ServicesInterfaces;
-using ECommerce.Infrastructure.Identity;
 
 namespace ECommerce.Infrastructure;
 
@@ -20,9 +20,8 @@ public static class DependencyInjection
 
         services.AddDatabasseServices(configuration)
             .AddManagmentServices()
-            .AddValidationServices();
-
-        services.AddIdentityCore<AppUser>(options => AddIdentityOptions(options))
+            .AddValidationServices()
+            .AddIdentityCore<AppUser>(options => AddIdentityOptions(options))
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<AppDbContext>();
 
@@ -51,16 +50,18 @@ public static class DependencyInjection
     }
     public static IServiceCollection AddManagmentServices(this IServiceCollection services)
     {
-        services.AddScoped<IUserMapper, UserMapper>();
-        services.AddScoped<IUserManagment, UserManagment>();
-        services.AddScoped<IAuthenticationServices, AuthenticationServices>();
-        services.AddScoped<ITokenManagment, TokenManagment>();
-        services.AddScoped<IRoleManagment, RoleManagme>();
-        services.AddScoped<IUserMapper, UserMapper>();
-        services.AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>));
-        services.AddScoped(typeof(IIntKeyRepository<>), typeof(IntKeyRepository<>));
-        services.AddScoped<IEmployeeRegistration, EmployeeRegistration>();
-        services.AddScoped(typeof(IAppLogger<>), typeof(LoggerServices<>));
+        services
+        .AddScoped<IUserMapper, UserMapper>()
+        .AddScoped<IUserManagment, UserManagment>()
+        .AddScoped<IAuthenticationServices, AuthenticationServices>()
+        .AddScoped<ITokenManagment, TokenManagment>()
+        .AddScoped<IRoleManagment, RoleManagme>()
+        .AddScoped<IUserMapper, UserMapper>()
+        .AddScoped<IPaymentRepo, PaymentRepo>()
+        .AddScoped(typeof(IGeneralRepo<>), typeof(GeneralRepo<>))
+        .AddScoped(typeof(IIntKeyRepository<>), typeof(IntKeyRepository<>))
+        .AddScoped<IEmployeeRegistration, EmployeeRegistration>()
+        .AddScoped(typeof(IAppLogger<>), typeof(LoggerServices<>));
         return services;
     }
     public static IServiceCollection AddValidationServices(this IServiceCollection services)

@@ -17,6 +17,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<Category> Categories { get; set; } = null!;
     public DbSet<RefreshToken> RefreshToken { get; set; } = null!;
     public DbSet<Employee> Employees { get; set; } = null!;
+    public DbSet<PaymentMethod> PaymentMethods { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
